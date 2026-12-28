@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="page.title">توقع المعدل الجامعي / University GPA Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><span class="blob blob-a"></span><span class="blob blob-b"></span><span class="blob blob-c"></span></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="#hero">
+        <span class="logo-mark">GPA</span>
+        <span data-i18n="brand">توقع المعدل الجامعي</span>
+      </a>
+      <button type="button" id="lang-toggle" class="lang-toggle" data-i18n="lang.toggle">English</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="hero" class="hero">
+      <div class="hero-copy reveal" style="--delay: 0ms">
+        <span class="pill" data-i18n="hero.pill">توقع مبني على التعلم الآلي</span>
+        <h1 data-i18n="hero.title">تعرّف على معدلك المتوقع في الفصل الأول</h1>
+        <p class="lead" data-i18n="hero.subtitle">أدخل معدل الثانوية العامة وتخصصك الجامعي، واحصل على تقدير فوري لمتوسط الفصل الأول.</p>
+      </div>
+      <div class="hero-art reveal" style="--delay: 120ms" aria-hidden="true">
+        <span class="shape shape-circle"></span>
+        <span class="shape shape-ring"></span>
+        <span class="shape shape-star">✦</span>
+        <svg class="cap" viewBox="0 0 220 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 62L110 24L200 62L110 100L20 62Z" fill="#6C3BFF"/>
+          <path d="M52 77V112C52 126 79 138 110 138C141 138 168 126 168 112V77L110 104L52 77Z" fill="#00C2B8"/>
+          <path d="M200 62V108" stroke="#FF5D73" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="200" cy="114" r="7" fill="#FFC53D"/>
+          <path d="M110 100V138" stroke="#1B1446" stroke-opacity="0.15" stroke-width="2"/>
+        </svg>
+      </div>
+    </section>
+
+    {% if not model_available %}
+    <p class="notice" role="alert" data-i18n="error.model_missing">النموذج غير متاح حالياً.</p>
+    {% endif %}
+
+    <div class="predict-grid">
+      <section class="glass card input-card reveal" style="--delay: 180ms" aria-labelledby="form-title">
+        <h2 id="form-title" data-i18n="form.title">أدخل بياناتك</h2>
+        <p class="muted" data-i18n="form.subtitle">بياناتك تبقى على جهازك وتُستخدم للحساب فقط.</p>
+        <form id="predict-form" novalidate>
+          <div class="field">
+            <label for="tawjihi-number" data-i18n="form.mark">معدل الثانوية العامة (0–100)</label>
+            <div class="mark-row">
+              <input type="range" id="tawjihi-range" min="0" max="100" step="0.5" value="70">
+              <input type="number" id="tawjihi-number" min="0" max="100" step="0.5" value="70" required>
+            </div>
+            <p class="hint muted" data-i18n="form.hint">اسحب المؤشر أو اكتب المعدل مباشرة.</p>
+          </div>
+          <div class="field">
+            <label for="branch-select" data-i18n="form.branch">الفرع الثانوي</label>
+            <select id="branch-select" required>
+              <option value="" data-i18n="form.branch_placeholder">اختر الفرع</option>
+              {% for branch in branches %}<option value="{{ branch }}">{{ branch }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="major-input" data-i18n="form.major">التخصص الجامعي</label>
+            <div id="major-combobox" class="combobox">
+              <input type="text" id="major-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="major-list" autocomplete="off" placeholder="ابحث عن التخصص..." required>
+              <input type="hidden" id="major-hidden" value="">
+              <ul id="major-list" class="combobox-list" role="listbox" hidden></ul>
+            </div>
+            <select id="major-options-source" hidden>{% for major in majors %}<option value="{{ major }}">{{ major }}</option>{% endfor %}</select>
+          </div>
+          <p id="form-error" class="error" role="alert" aria-live="polite"></p>
+          <button type="submit" id="submit-btn" class="gradient-btn"><span data-i18n="form.submit">احسب المعدل المتوقع</span></button>
+        </form>
+      </section>
+
+      <section class="glass card result-card reveal" style="--delay: 260ms" aria-labelledby="result-title">
+        <h2 id="result-title" data-i18n="result.title">النتيجة المتوقعة</h2>
+        <div class="gauge-wrap">
+          <svg class="gauge" viewBox="0 0 220 220" role="img" aria-label="Predicted average gauge">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#6C3BFF"/>
+                <stop offset="50%" stop-color="#FF5D73"/>
+                <stop offset="100%" stop-color="#00C2B8"/>
+              </linearGradient>
+            </defs>
+            <circle class="gauge-track" cx="110" cy="110" r="88"/>
+            <circle id="gauge-arc" class="gauge-arc" cx="110" cy="110" r="88"/>
+          </svg>
+          <div class="gauge-center">
+            <span id="gauge-value">—</span>
+            <span class="gauge-unit" data-i18n="result.of">من 100</span>
+          </div>
+        </div>
+        <div id="result-chips" class="chips"></div>
+        <p id="result-note" class="result-note muted" data-i18n="result.disclaimer">هذا تقدير إحصائي وليس ضماناً للنتيجة الفعلية.</p>
+      </section>
+    </div>
+
+    <section class="stats-grid" id="stats-grid" aria-label="Dataset statistics">
+      <div class="glass stat-tile reveal" style="--delay: 60ms"><span class="stat-icon icon-violet" aria-hidden="true">🎓</span><strong data-stat="students">{{ stats.students }}</strong><span data-i18n="info.students">طالباً</span></div>
+      <div class="glass stat-tile reveal" style="--delay: 120ms"><span class="stat-icon icon-coral" aria-hidden="true">📚</span><strong data-stat="branches">{{ stats.branches }}</strong><span data-i18n="info.branches">فروع ثانوية</span></div>
+      <div class="glass stat-tile reveal" style="--delay: 180ms"><span class="stat-icon icon-turquoise" aria-hidden="true">💡</span><strong data-stat="majors">{{ stats.majors }}</strong><span data-i18n="info.majors">تخصصاً جامعياً</span></div>
+      <div class="glass stat-tile reveal" style="--delay: 240ms"><span class="stat-icon icon-yellow" aria-hidden="true">📝</span><strong data-stat="avg_senior">{{ stats.avg_senior }}</strong><span data-i18n="info.avg_senior">متوسط الثانوية</span></div>
+      <div class="glass stat-tile reveal" style="--delay: 300ms"><span class="stat-icon icon-violet" aria-hidden="true">🏛️</span><strong data-stat="avg_university">{{ stats.avg_university }}</strong><span data-i18n="info.avg_university">متوسط الجامعة</span></div>
+    </section>
+
+    <section class="charts-section" aria-labelledby="charts-title">
+      <h2 id="charts-title" class="section-title reveal" data-i18n="charts.title">استكشف البيانات</h2>
+      <p id="data-error" class="notice" role="alert" hidden></p>
+      <div class="charts-grid">
+        <article class="glass card chart-card reveal" style="--delay: 80ms">
+          <h3 data-i18n="charts.compare.title">مقارنة الدرجات</h3>
+          <p class="source muted" data-i18n="charts.source">بيانات حقيقية من سجلات الطلبة</p>
+          <div id="chart-compare" class="chart-host"></div>
+        </article>
+        <article class="glass card chart-card reveal" style="--delay: 140ms">
+          <h3 data-i18n="charts.branches.title">الطلبة حسب الفرع الثانوي</h3>
+          <p class="source muted" data-i18n="charts.source">بيانات حقيقية من سجلات الطلبة</p>
+          <div id="chart-donut" class="chart-host"></div>
+        </article>
+        <article class="glass card chart-card reveal" style="--delay: 200ms">
+          <h3 data-i18n="charts.majors.title">أعلى التخصصات من حيث المعدل</h3>
+          <p class="source muted" data-i18n="charts.source">بيانات حقيقية من سجلات الطلبة</p>
+          <div id="chart-majors" class="chart-host"></div>
+        </article>
+        <article class="glass card chart-card reveal" style="--delay: 260ms">
+          <h3 data-i18n="charts.scatter.title">معدل الثانوية مقابل المعدل الجامعي</h3>
+          <p class="source muted" data-i18n="charts.source">بيانات حقيقية من سجلات الطلبة</p>
+          <div id="chart-scatter" class="chart-host"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="how-section" aria-labelledby="how-title">
+      <h2 id="how-title" class="section-title reveal" data-i18n="how.title">كيف تعمل الأداة؟</h2>
+      <div id="how-steps" class="how-grid">
+        <div class="glass card step-card reveal" style="--delay: 60ms"><span class="step-num">1</span><h3 data-i18n="how.step1.title">أدخل بياناتك</h3><p class="muted" data-i18n="how.step1.body">معدل الثانوية، الفرع الثانوي، والتخصص الجامعي.</p></div>
+        <div class="glass card step-card reveal" style="--delay: 140ms"><span class="step-num">2</span><h3 data-i18n="how.step2.title">انحدار ريدج مع ترميز واحد</h3><p class="muted" data-i18n="how.step2.body">يحوّل النموذج الفئات إلى أعمدة رقمية عبر One-Hot Encoding ثم يقدّر المعدل باستخدام Ridge Regression.</p></div>
+        <div class="glass card step-card reveal" style="--delay: 220ms"><span class="step-num">3</span><h3 data-i18n="how.step3.title">شاهد توقعك</h3><p class="muted" data-i18n="how.step3.body">تقدير لمتوسط الفصل الأول مع مقارنة ببيانات الطلبة الحقيقية.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="muted" data-i18n="footer.disclaimer">يجب التحقق من أداء النموذج على سجلات طلبة حقيقية قبل استخدامه في الواقع.</p>
+    </div>
+  </footer>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+</body>
+</html>
